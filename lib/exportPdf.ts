@@ -3,7 +3,7 @@ import path from "node:path";
 import PDFDocument from "pdfkit";
 import type { z } from "zod";
 import type { LandingInputSchema, Rhetoric, StoryInputSchema } from "./schema";
-import { DEVICE_INTRO, RHETORIC_LEAD, RHETORIC_TITLE, checkDevice, cleanLine, hasRhetoric, pathLabel } from "./rhetoric";
+import { DEVICE_INTRO, RHETORIC_LEAD, RHETORIC_TITLE, checkDevice, cleanLine, hasRhetoric, isUsed, pathLabel } from "./rhetoric";
 import { OWN_IT_LEAD, ownItAdvice } from "./ownIt";
 import { KINDS, kindOf } from "./kinds";
 import { LICENCE, METHOD, SIGN_OFF } from "./method";
@@ -127,12 +127,16 @@ export function renderPdf(
 
     const sections: Section[] = [];
     let sectionNo = 0;
+    let freshPage = false; // set before a section that must start on a new page whatever space is left
     // A section opens on a new page with its number, a large title and one line on what it is for.
     // Since 2 November a section starts a new page only when less than half the page is left, so the PDF has no
     // half-empty pages. Section 1 always starts on page 2: page 1 is the cover and contents.
     const openSection = (id: string, sectionTitle: string, about: string, intro?: string) => {
       const usable = bottom() - doc.page.margins.top;
-      if (sectionNo === 0 || bottom() - doc.y < usable * 0.5) doc.addPage();
+      if (sectionNo === 0 || freshPage || bottom() - doc.y < usable * 0.5) {
+        doc.addPage();
+        freshPage = false;
+      }
       else {
         gap(26);
         doc.moveTo(L, doc.y).lineTo(L + W, doc.y).lineWidth(1.2).strokeColor(INK).stroke();
@@ -222,7 +226,7 @@ export function renderPdf(
     // ---- Page 1 is reserved for the cover and contents, written last when the page numbers are known. ----
 
     // ---- Rhetoric suggestions sit under the line they improve (2 November: the reader no longer flips pages) ----
-    const sugg = (rhetoric?.suggestions ?? []).filter((s) => s.path && cleanLine(s.better)).map((s) => checkDevice(s));
+    const sugg = (rhetoric?.suggestions ?? []).filter((s) => s.path && cleanLine(s.better) && !isUsed(s, story, landing)).map((s) => checkDevice(s));
     const usedPaths = new Set<string>();
     const suggest = (path: string) => {
       for (const s of sugg.filter((x) => x.path === path || x.path === `landing.${path}`)) {
@@ -514,7 +518,10 @@ export function renderPdf(
       }
     }
 
-    if (landing) audienceSection();
+    if (landing) {
+      freshPage = true; // the Stage 2 appendix starts on its own page (Jim, 28 November)
+      audienceSection();
+    }
 
     // ---- Last section: How this was made ----
     // Stage 2 keeps the PDF short (Jim and John, 27 November): the method is in Stage 1's PDF; the licence closes the appendix.

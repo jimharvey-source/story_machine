@@ -53,6 +53,33 @@ export function checkDevice<T extends { better: string; device: string; what?: s
   return s;
 }
 
+/** The text a suggestion's path points at now: "why.headline" in the story, "landing.epilogue" in Stage 2. */
+export function lineAt(story: unknown, landing: unknown, path: string | undefined): string | undefined {
+  if (!path) return undefined;
+  const fromLanding = path.startsWith("landing.");
+  let node: unknown = fromLanding ? landing : story;
+  for (const key of (fromLanding ? path.slice(8) : path).split(".")) {
+    if (!node || typeof node !== "object") return undefined;
+    node = (node as Record<string, unknown>)[key];
+  }
+  return typeof node === "string" ? node : undefined;
+}
+
+const same = (a: string, b: string) => {
+  const n = (t: string) => t.toLowerCase().replace(/[“”‘’"'.,;:!?…\s-]+/g, " ").trim();
+  return n(a) === n(b);
+};
+
+/**
+ * A suggestion already taken (Jim, 28 November): after "Use this line" the line and the suggestion are the same
+ * words, but the saved suggestion stays on the story. The downloads leave such a "ghost" out; the page shows a
+ * one-line note in its place.
+ */
+export function isUsed(s: { path?: string | null; better: string }, story: unknown, landing: unknown): boolean {
+  const now = lineAt(story, landing, s.path ?? undefined);
+  return now !== undefined && same(now, cleanLine(s.better) || s.better);
+}
+
 export function hasRhetoric(r: Rhetoric | null | undefined): r is Rhetoric {
   return Boolean(r && r.suggestions.length);
 }

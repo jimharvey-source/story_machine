@@ -3,6 +3,11 @@
 import type { Rhetoric } from "@/lib/schema";
 import { DEVICE_INTRO, checkDevice, cleanLine } from "@/lib/rhetoric";
 
+const same = (a: string, b: string) => {
+  const n = (t: string) => t.toLowerCase().replace(/[“”‘’"'.,;:!?…\s-]+/g, " ").trim();
+  return n(a) === n(b);
+};
+
 // A rhetoric suggestion for one line of the story, shown under it (John Zimmer's change, 18 October).
 // Since 23 October: the suggested line first, then the device and what it is. No notes on devices already used.
 // Using a suggestion is an edit by hand: it costs nothing.
@@ -27,7 +32,14 @@ export function RhetoricNotes({
   return (
     <div className="mt-4 space-y-3">
       {suggestions.map((s, i) => {
-        const used = current !== undefined && current.trim() === s.better.trim();
+        const used = current !== undefined && same(current, s.better);
+        // Taken already (Jim, 28 November): no ghost of the full suggestion, one line to say the device is in.
+        if (used)
+          return (
+            <p key={i} className="border-l-2 border-red pl-3 text-sm text-ink-2">
+              <span className="font-semibold text-red">In your story.</span> {DEVICE_INTRO} <span className="font-semibold text-ink">{s.device}</span>.
+            </p>
+          );
         return (
           <div key={i} className="rounded-md border border-red bg-red-soft px-4 py-3 text-sm">
             <p className="tag text-red">Add power to your words with a rhetorical device</p>
@@ -40,10 +52,9 @@ export function RhetoricNotes({
               <button
                 type="button"
                 onClick={() => onUse(path, s.better)}
-                disabled={used}
-                className="mt-3 rounded-md border border-ink bg-paper px-3 py-1 text-xs font-medium text-ink disabled:opacity-50"
+                className="mt-3 rounded-md border border-ink bg-paper px-3 py-1 text-xs font-medium text-ink"
               >
-                {used ? "In your story" : "Use this line"}
+                Use this line
               </button>
             )}
           </div>

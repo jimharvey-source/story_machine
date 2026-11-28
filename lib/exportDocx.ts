@@ -27,7 +27,7 @@ import {
 } from "docx";
 import { z } from "zod";
 import type { LandingInputSchema, Rhetoric, StoryInputSchema } from "./schema";
-import { DEVICE_INTRO, RHETORIC_LEAD, RHETORIC_TITLE, checkDevice, cleanLine, hasRhetoric, suggestionLine } from "./rhetoric";
+import { DEVICE_INTRO, RHETORIC_LEAD, RHETORIC_TITLE, checkDevice, cleanLine, hasRhetoric, isUsed, suggestionLine } from "./rhetoric";
 import { KINDS, kindOf } from "./kinds";
 import { LICENCE, METHOD, SIGN_OFF } from "./method";
 import { OWN_IT_LEAD, ownItAdvice } from "./ownIt";
@@ -227,7 +227,7 @@ export async function renderDocx(
     out.push(lead(intro));
   };
   // Rhetoric suggestions sit under the line they improve, as in the PDF (2 November). Stage 1 only.
-  const sugg = (rhetoric?.suggestions ?? []).filter((x) => x.path && cleanLine(x.better));
+  const sugg = (rhetoric?.suggestions ?? []).filter((x) => x.path && cleanLine(x.better) && !isUsed(x, story, landing));
   const used = new Set<string>();
   const suggest = (p: string) => {
     if (landing) return; // the Word file in Stage 2 is the speech outline: suggestions stay in the PDF
