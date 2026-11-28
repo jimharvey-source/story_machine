@@ -46,6 +46,20 @@ export function loadFonts(): Record<keyof typeof F, Buffer> | null {
   return fontData;
 }
 
+// The StoryMachine lockup, as a PNG made from public/storymachine-lockup.svg (28 November 2026). Width over height.
+const LOGO_RATIO = 297.1 / 60.1;
+let logoData: Buffer | null | undefined;
+export function loadLogo(): Buffer | null {
+  if (logoData !== undefined) return logoData;
+  try {
+    logoData = readFileSync(path.join(process.cwd(), "lib", "brand", "storymachine-lockup.png"));
+  } catch (e) {
+    console.warn("[exportPdf] logo not found, using the type lockup", e instanceof Error ? e.message : e);
+    logoData = null;
+  }
+  return logoData;
+}
+
 type Section = { id: string; title: string; about: string; page: number };
 
 // Speaking pace for every timing in the PDF, the same as the prompts use to fit the story to the slot.
@@ -530,9 +544,13 @@ export function renderPdf(
     // The lockup: red opening quote and the name.
     {
       const y = doc.y;
-      doc.font(font.display).fontSize(30).fillColor(RED).text("“", L - 1, y - 4, { lineBreak: false });
-      doc.font(font.sans).fontSize(7.5).fillColor(MUTED).text("Jim Harvey's", L + 22, y + 1, { lineBreak: false });
-      doc.font(font.bold).fontSize(15).fillColor(INK).text("StoryMachine", L + 22, y + 10, { lineBreak: false });
+      const logo = loadLogo();
+      if (logo) doc.image(logo, L, y - 2, { height: 30, width: 30 * LOGO_RATIO });
+      else {
+        doc.font(font.display).fontSize(30).fillColor(RED).text("“", L - 1, y - 4, { lineBreak: false });
+        doc.font(font.sans).fontSize(7.5).fillColor(MUTED).text("Jim Harvey's", L + 22, y + 1, { lineBreak: false });
+        doc.font(font.bold).fontSize(15).fillColor(INK).text("StoryMachine", L + 22, y + 10, { lineBreak: false });
+      }
       doc.font(font.sans).fontSize(9).fillColor(MUTED).text(dateLine, L, y + 13, { width: W, align: "right", lineBreak: false });
       doc.x = L;
       doc.y = y + 50;
@@ -615,6 +633,9 @@ export function renderPdf(
     const range = doc.bufferedPageRange();
     for (let i = range.start; i < range.start + range.count; i++) {
       doc.switchToPage(i);
+      // The logo in the header of every page after the cover (Jim, 28 November).
+      const logo = loadLogo();
+      if (logo && i > range.start) doc.image(logo, L, 22, { height: 15, width: 15 * LOGO_RATIO });
       const saved = doc.page.margins.bottom;
       doc.page.margins.bottom = 0;
       const y = doc.page.height - 42;
