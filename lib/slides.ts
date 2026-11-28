@@ -313,23 +313,16 @@ function suggestionFor(s: Slide, first: boolean, last: boolean): string {
 /** The deck as an outline, slide by slide. */
 export function slideOutline(story: Story, landing: Landing): OutlineSlide[] {
   const slides = deck(story, landing);
-  const actByLabel = new Map(actsOf(story).map(([key, label]) => [label, key] as const));
-  const seenAct = new Set<string>();
   return slides.map((s, i) => {
     const first = i === 0;
     const last = i === slides.length - 1;
     const cues = s.notes.filter((t) => !/^(Act \d|Signpost:|Prologue$|Epilogue$)/.test(t.trim()));
-    let content: string[] = [];
-    const key = actByLabel.get(s.serves);
-    if (first) content = [story.argument];
-    else if (last) content = [];
-    else if (key && !seenAct.has(key) && s.words === (splitSlideIdea(landing[key].visualIdea).words || story[key].headline)) {
-      // The act's opening slide: its evidence, which the presenter can cut down to what the eye needs.
-      seenAct.add(key);
-      content = story[key].supportingPoints.slice(0, 4);
-    } else {
-      content = cues.map((c) => c.replace(CUE_LABEL, "").replace(/[.;,]\s*$/, "")).filter((c) => c && !echoes(c, s.words)).slice(0, 3);
-    }
+    // Jim, 28 November: the title and closing slides carry the big idea alone. Every other slide, act slides
+    // included, proposes at most three short lines from its own cues, never the act's evidence sentences.
+    const content =
+      first || last
+        ? []
+        : cues.map((c) => c.replace(CUE_LABEL, "").replace(/[.;,]\s*$/, "")).filter((c) => c && !echoes(c, s.words)).slice(0, 3);
     let suggestion = suggestionFor(s, first, last);
     if (!first && !last && !hasPicture(s) && content.some((c) => CHARTY.test(c) && /\d/.test(c))) {
       suggestion = "Consider a simple chart of the figure here, or set the number large on its own.";
