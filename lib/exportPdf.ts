@@ -29,7 +29,7 @@ const RED_SOFT = "#f8ecea";
 // Font roles. If the brand fonts cannot be read, the PDF falls back to the built-in fonts rather than failing.
 const F = { sans: "Helvetica", bold: "Helvetica-Bold", said: "Times-Roman", display: "Times-Roman" };
 let fontData: Record<keyof typeof F, Buffer> | null | undefined;
-function loadFonts(): Record<keyof typeof F, Buffer> | null {
+export function loadFonts(): Record<keyof typeof F, Buffer> | null {
   if (fontData !== undefined) return fontData;
   try {
     const dir = path.join(process.cwd(), "lib", "fonts");

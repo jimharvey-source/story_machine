@@ -11,7 +11,18 @@ function Why({ children }: { children: React.ReactNode }) {
   return <p className="mt-1 mb-3 text-xs leading-relaxed text-muted">{children}</p>;
 }
 
-export function Rehearse({ story, landing }: { story: Story; landing: Landing }) {
+export function Rehearse({
+  story,
+  landing,
+  onCards,
+  cardsBusy = false,
+}: {
+  story: Story;
+  landing: Landing;
+  /** Download the speaker notes as cue cards (28 November 2026). Absent where the page cannot export. */
+  onCards?: () => void;
+  cardsBusy?: boolean;
+}) {
   const notes = landing.speechNotes ?? { prologue: [], why: [], how: [], what: [], epilogue: [] };
   const acts = KINDS[kindOf(story.kind)].acts;
   const beats: Array<[string, string[], string]> = [
@@ -42,6 +53,19 @@ export function Rehearse({ story, landing }: { story: Story; landing: Landing })
           {/* Draft 9 (John): headings the size of "Rehearse it into life", and everything on the page at once. */}
           <h2 className="display text-3xl leading-[1.05] sm:text-4xl">Speaker notes.</h2>
           <p className="mt-3 mb-6 text-ink-2">Speak from these notes. Never from a script. One cue per line, in the order you say them. The words should come from you in the room, so they sound like you.</p>
+          {onCards && (
+            <div className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button
+                type="button"
+                onClick={onCards}
+                disabled={cardsBusy}
+                className="rounded-md bg-ink px-4 py-2.5 text-sm font-medium text-paper disabled:opacity-40"
+              >
+                {cardsBusy ? "Making your cue cards..." : "Download your cue cards"}
+              </button>
+              <span className="text-sm text-muted">A PDF, one A6 card to a page. Print on card, or on A4 with two or four pages to a sheet.</span>
+            </div>
+          )}
           <div className="grid gap-6 sm:grid-cols-2">
             {beats.map(([name, cues, sub]) => (
               <div key={name}>

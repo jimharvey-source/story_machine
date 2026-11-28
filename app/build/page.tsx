@@ -537,9 +537,9 @@ export default function Build() {
   }
 
   // The PDF, the same content as a Word document, or the slide text as PowerPoint. Same gate for all three.
-  async function exportFile(format: "pdf" | "docx" | "pptx" = "pdf") {
+  async function exportFile(format: "pdf" | "docx" | "pptx" | "cards" = "pdf") {
     if (!story) return;
-    const what = format === "pdf" ? "the PDF" : format === "docx" ? "the Word file" : "the slides";
+    const what = format === "pdf" ? "the PDF" : format === "docx" ? "the Word file" : format === "cards" ? "the cue cards" : "the slides";
     setBusy(`export-${format}`);
     setError(null);
     try {
@@ -1448,7 +1448,7 @@ export default function Build() {
           >
             Back: your story is ready
           </button>
-          <Rehearse story={story} landing={landing} />
+          <Rehearse story={story} landing={landing} onCards={() => exportFile("cards")} cardsBusy={busy === "export-cards"} />
         </article>
       )}
 
