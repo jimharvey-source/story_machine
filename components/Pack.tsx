@@ -11,6 +11,23 @@ function Why({ children }: { children: React.ReactNode }) {
   return <p className="mt-1 mb-3 text-xs leading-relaxed text-muted">{children}</p>;
 }
 
+/** "Download your speaker notes": the cue cards PDF. Top and foot of the Rehearse page (Jim, 28 November 2026). */
+function NotesButton({ onCards, busy, className = "" }: { onCards: () => void; busy: boolean; className?: string }) {
+  return (
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${className}`}>
+      <button
+        type="button"
+        onClick={onCards}
+        disabled={busy}
+        className="rounded-md bg-ink px-4 py-2.5 text-sm font-medium text-paper disabled:opacity-40"
+      >
+        {busy ? "Making your speaker notes..." : "Download your speaker notes"}
+      </button>
+      <span className="text-sm text-muted">Cue cards as a PDF, one A6 card to a page. Print on card, or on A4 with two or four to a sheet.</span>
+    </div>
+  );
+}
+
 export function Rehearse({
   story,
   landing,
@@ -47,25 +64,13 @@ export function Rehearse({
       <section className="border-t border-rule pt-8">
         <h2 className="display text-3xl leading-[1.05] sm:text-4xl">Rehearse it into life.</h2>
         <p className="said mt-3 text-xl leading-snug text-ink">Now say your presentation out loud, with slides if you have them. Use the notes as a guide; read only if you must.</p>
+        {onCards && hasNotes && <NotesButton onCards={onCards} busy={cardsBusy} className="mt-6" />}
       </section>
       {hasNotes && (
         <section>
           {/* Draft 9 (John): headings the size of "Rehearse it into life", and everything on the page at once. */}
           <h2 className="display text-3xl leading-[1.05] sm:text-4xl">Speaker notes.</h2>
           <p className="mt-3 mb-6 text-ink-2">Speak from these notes. Never from a script. One cue per line, in the order you say them. The words should come from you in the room, so they sound like you.</p>
-          {onCards && (
-            <div className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button
-                type="button"
-                onClick={onCards}
-                disabled={cardsBusy}
-                className="rounded-md bg-ink px-4 py-2.5 text-sm font-medium text-paper disabled:opacity-40"
-              >
-                {cardsBusy ? "Making your cue cards..." : "Download your cue cards"}
-              </button>
-              <span className="text-sm text-muted">A PDF, one A6 card to a page. Print on card, or on A4 with two or four pages to a sheet.</span>
-            </div>
-          )}
           <div className="grid gap-6 sm:grid-cols-2">
             {beats.map(([name, cues, sub]) => (
               <div key={name}>
@@ -98,6 +103,11 @@ export function Rehearse({
         </div>
       </section>
 
+      {onCards && hasNotes && (
+        <section className="border-t border-rule pt-8">
+          <NotesButton onCards={onCards} busy={cardsBusy} />
+        </section>
+      )}
     </>
   );
 }
