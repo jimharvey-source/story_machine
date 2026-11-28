@@ -35,10 +35,15 @@ function significant(text: string): string[] {
 }
 
 /** A cue that only says again what another slide already says: most of its words are on that slide. */
+// Figures count as words in the echo check (28 November): "Total £1.4m-£1.6m, including VAT" repeats a slide
+// titled "£1.4m-£1.6m, including VAT." though only one of its words is on the slide.
+const figures = (text: string): string[] => (text.match(/(?<![a-z])\d[\d,.]*\d|(?<![a-z\d])\d/gi) ?? []).map((f) => f.replace(/,/g, ""));
+
 function echoes(cue: string, slideWords: string): boolean {
-  const words = significant(cue.replace(CUE_LABEL, ""));
+  const text = cue.replace(CUE_LABEL, "");
+  const words = [...significant(text), ...figures(text)];
   if (!words.length) return false;
-  const on = new Set(significant(slideWords));
+  const on = new Set([...significant(slideWords), ...figures(slideWords)]);
   return words.filter((w) => on.has(w)).length / words.length >= 0.6;
 }
 
@@ -322,7 +327,11 @@ export function slideOutline(story: Story, landing: Landing): OutlineSlide[] {
     const content =
       first || last
         ? []
-        : cues.map((c) => c.replace(CUE_LABEL, "").replace(/[.;,]\s*$/, "")).filter((c) => c && !echoes(c, s.words)).slice(0, 3);
+        : cues
+            .map((c) => c.replace(CUE_LABEL, "").replace(/[.;,]\s*$/, ""))
+            .filter((c) => c && !echoes(c, s.words))
+            .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
+            .slice(0, 3);
     let suggestion = suggestionFor(s, first, last);
     if (!first && !last && !hasPicture(s) && content.some((c) => CHARTY.test(c) && /\d/.test(c))) {
       suggestion = "Consider a simple chart of the figure here, or set the number large on its own.";
