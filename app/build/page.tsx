@@ -16,6 +16,7 @@ import Progress from "@/components/Progress";
 import { BLANK_KEYS, KEY_QUESTIONS, composeAnswers, minutesFrom, splitAnswers } from "@/lib/keyQuestions";
 import { GreatSlides, Rehearse, Slides } from "@/components/Pack";
 import { RhetoricNotes } from "@/components/RhetoricNotes";
+import { track } from "@/lib/analytics";
 
 const DRAFT_KEY = "storymachine.draft";
 const CURRENT_KEY = "storymachine.current";
@@ -345,6 +346,14 @@ export default function Build() {
         })
           .then((r) => r.json())
           .then((d) => {
+            if (d.ok) {
+              track("purchase", {
+                transaction_id: params.get("session_id"),
+                value: typeof d.amount === "number" ? d.amount / 100 : undefined,
+                currency: d.currency ? String(d.currency).toUpperCase() : undefined,
+                items: [{ item_id: `storymachine-${d.kind ?? "story"}`, item_name: `StoryMachine ${d.kind ?? "story"}` }],
+              });
+            }
             setNotice(
               d.ok
                 ? d.kind === "annual"
@@ -361,6 +370,7 @@ export default function Build() {
         setNotice("Checkout cancelled. Your story is still here.");
         loadMe();
       } else if (params.get("joined")) {
+        track("programme_joined");
         setNotice("Welcome, you are in! Answer the questions below and add your material to work on your first story.");
         loadMe();
       } else if (params.get("joinerror")) {
@@ -562,6 +572,7 @@ export default function Build() {
         throw new Error(j.error || `Could not make ${what}`);
       }
       setUnlocked(true);
+      track("export_downloaded", { format });
       const blob = await res.blob();
       const name =
         res.headers
@@ -662,6 +673,7 @@ export default function Build() {
       setCapped(Boolean(data.capped));
       setUnlocked(true);
       const s = normaliseStory(data.story);
+      track(storyId ? "story_rebuilt" : "story_built", { kind: kind || "auto" });
       setStory(s);
       setShowPaywall(false);
       setMeta(data.meta);
@@ -689,6 +701,7 @@ export default function Build() {
       );
       setUnlocked(true);
       setLanding(data.landing);
+      track("story_landed");
       setMeta(data.meta);
       setAiUsage((u) => ({ ...u, land: (u.land ?? 0) + 1 }));
       landed = data.landing;

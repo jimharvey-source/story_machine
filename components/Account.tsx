@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { track } from "@/lib/analytics";
 
 export type Me = {
   signedIn: boolean;
@@ -294,6 +295,7 @@ export function Paywall({ me, onChange, onClose }: { me: Me; onChange: () => voi
   async function checkout(plan: PlanKey) {
     setBusy(plan);
     setMsg(null);
+    track("begin_checkout", { items: [{ item_id: `storymachine-${plan}`, item_name: `StoryMachine ${plan}` }] });
     const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
     const data = await res.json();
     setBusy(null);

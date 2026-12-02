@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const session = await stripe().checkout.sessions.retrieve(sessionId, { expand: ["subscription"] });
     if (session.metadata?.user_id !== p.id) return NextResponse.json({ error: "That checkout is not yours" }, { status: 403 });
     const ok = await applyCheckoutSession(session);
-    return NextResponse.json({ ok, kind: session.metadata?.kind ?? null });
+    return NextResponse.json({ ok, kind: session.metadata?.kind ?? null, amount: session.amount_total ?? null, currency: session.currency ?? null });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unknown error";
     console.error("[api/checkout/verify]", message);
