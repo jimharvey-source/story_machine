@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage, Mail } from "@/components/Legal";
+import { ChangeCookieChoice } from "@/components/Consent";
 import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Privacy | Jim Harvey's StoryMachine" };
@@ -20,8 +21,9 @@ export default function Privacy() {
         <li><strong>Payments.</strong> What you bought and when, and Stripe&apos;s reference for it. Your card details go to Stripe, never to us.</li>
         <li><strong>Limits and security.</strong> A random code in a cookie (<code>sm_guest</code>) for people who have not signed in, and a scrambled (hashed) form of your internet address, so we can limit free use and wrong programme codes. We cannot convert the hashed form back into your address.</li>
         <li><strong>Sign-in.</strong> Cookies that keep you signed in. Your browser also keeps a draft of the form, so you do not lose your notes while you sign in. That draft stays on your device.</li>
+        <li id="cookies"><strong>Analytics, only if you agree.</strong> If you accept the cookie banner, Google Analytics sets cookies (<code>_ga</code> and <code>_ga_*</code>) that tell us which pages people use and which steps they finish, so we can improve StoryMachine. Your choice is kept in a cookie called <code>sm_cookie_choice</code>. If you decline, nothing loads and nothing reaches Google. <ChangeCookieChoice />.</li>
       </ul>
-      <p>We use no advertising or tracking cookies.</p>
+      <p>We use no advertising cookies.</p>
 
       <h2>How we use this information</h2>
       <ul>
@@ -45,6 +47,7 @@ export default function Privacy() {
         <li><strong>Vercel</strong> (United States and worldwide) hosts the site.</li>
         <li><strong>Stripe</strong> (United States and Ireland) takes payments.</li>
         <li><strong>Resend</strong> (United States) sends the sign-in emails.</li>
+        <li><strong>Google</strong> (United States and Ireland) runs Google Analytics, only if you accept analytics cookies.</li>
         <li><strong>Mailchimp</strong>, part of Intuit (United States), sends the Presentation Guru email.</li>
       </ul>
       <p>
