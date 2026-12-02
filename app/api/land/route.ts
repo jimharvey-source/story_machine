@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { keepAlive } from "@/lib/keepAlive";
 import { capReached, currentProfile, logGeneration, purchaseRequired, refundAi, signInRequired, spendAi, startStory } from "@/lib/access";
 import { unlockStory } from "@/lib/guest";
 import { describeKey, generateStructured } from "@/lib/anthropic";
@@ -35,39 +36,41 @@ export async function POST(req: Request) {
   if (!allowed) return purchaseRequired();
   if (storyId && !(await spendAi(profile, storyId, "land"))) return capReached("land");
 
-  try {
-    const result = await generateStructured({
-      system: landSystem(register, story.kind),
-      user: landUserMessage(notes, JSON.stringify(story, null, 2), minutes ?? null),
-      schema: LandingSchema,
-      maxTokens: 8000,
-      label: "land",
-      voice: { contractionsInWritten: register === "conversational", source: notes, avoid: namesToAvoid(story.audience.doNotNeedToHear), bigIdea: story.bigIdea },
-    });
-    await logGeneration(profile.id, "land", { attempts: result.attempts, violationsBefore: result.violationsBefore, violationsAfter: result.violationsAfter });
-    // The ceiling on supporting slides is checked here as well as asked for in the prompt.
-    const cap = supportingCap(minutes);
-    const landing = { ...result.data, supportingSlides: capSupporting(result.data.supportingSlides, cap) };
-    const count = (s: Record<string, string[]>) => Object.values(s).reduce((n, v) => n + v.length, 0);
-    console.log(JSON.stringify({ tag: "slides", cap, written: count(result.data.supportingSlides), kept: count(landing.supportingSlides) }));
-    return NextResponse.json({
-      landing,
-      meta: {
-        model: result.model,
-        attempts: result.attempts,
-        violationsBefore: result.violationsBefore,
-        violationsAfter: result.violationsAfter,
-        unresolved: result.unresolved,
-      },
-    });
-  } catch (e) {
-    if (storyId) await refundAi(storyId, "land");
-    const message = e instanceof Error ? e.message : "Unknown error";
-    const hint = /authentication|api-key|api_key/i.test(message) ? ` (${describeKey()})` : "";
-    console.error("[api/land]", message);
-    return NextResponse.json(
-      { error: "StoryMachine could not finish that. " + message + hint },
-      { status: 502 }
-    );
-  }
+  return keepAlive(async () => {
+    try {
+      const result = await generateStructured({
+        system: landSystem(register, story.kind),
+        user: landUserMessage(notes, JSON.stringify(story, null, 2), minutes ?? null),
+        schema: LandingSchema,
+        maxTokens: 8000,
+        label: "land",
+        voice: { contractionsInWritten: register === "conversational", source: notes, avoid: namesToAvoid(story.audience.doNotNeedToHear), bigIdea: story.bigIdea },
+      });
+      await logGeneration(profile.id, "land", { attempts: result.attempts, violationsBefore: result.violationsBefore, violationsAfter: result.violationsAfter });
+      // The ceiling on supporting slides is checked here as well as asked for in the prompt.
+      const cap = supportingCap(minutes);
+      const landing = { ...result.data, supportingSlides: capSupporting(result.data.supportingSlides, cap) };
+      const count = (s: Record<string, string[]>) => Object.values(s).reduce((n, v) => n + v.length, 0);
+      console.log(JSON.stringify({ tag: "slides", cap, written: count(result.data.supportingSlides), kept: count(landing.supportingSlides) }));
+      return NextResponse.json({
+        landing,
+        meta: {
+          model: result.model,
+          attempts: result.attempts,
+          violationsBefore: result.violationsBefore,
+          violationsAfter: result.violationsAfter,
+          unresolved: result.unresolved,
+        },
+      });
+    } catch (e) {
+      if (storyId) await refundAi(storyId, "land");
+      const message = e instanceof Error ? e.message : "Unknown error";
+      const hint = /authentication|api-key|api_key/i.test(message) ? ` (${describeKey()})` : "";
+      console.error("[api/land]", message);
+      return NextResponse.json(
+        { error: "StoryMachine could not finish that. " + message + hint },
+        { status: 502 }
+      );
+    }
+  });
 }

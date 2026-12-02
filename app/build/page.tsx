@@ -129,13 +129,21 @@ function endsOnBigIdea(epilogue: string, bigIdea: string): boolean {
 }
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const text = await res.text();
-  let data: { error?: string } & T;
+  let res: Response;
+  let text: string;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    text = await res.text();
+  } catch {
+    throw new Error(
+      "The connection dropped before the reply arrived. If this was a story, look in My stories first: it may already be there. Otherwise, try again.",
+    );
+  }
+  let data: { error?: string; httpStatus?: number } & T;
   try {
     data = JSON.parse(text);
   } catch {
@@ -147,7 +155,8 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
       `The server replied with an error (${res.status}). ${text.slice(0, 120)}`,
     );
   }
-  if (!res.ok) {
+  // Long calls stream with status 200 and carry an error's real status as httpStatus (lib/keepAlive.ts).
+  if (!res.ok || (typeof data.httpStatus === "number" && data.httpStatus >= 400)) {
     const err = new Error(data.error || "Something went wrong") as Error & { code?: string };
     err.code = (data as { code?: string }).code;
     throw err;
@@ -1163,7 +1172,7 @@ export default function Build() {
                 ref={fileRef}
                 type="file"
                 multiple
-                accept=".pdf,.docx,.pptx,.txt,.md,image/*,.heic,.heif"
+                accept=".pdf,.docx,.pptx,.key,.txt,.md,image/*,.heic,.heif"
                 className="hidden"
                 onChange={(e) => uploadAll(e.target.files)}
               />
@@ -1267,7 +1276,7 @@ export default function Build() {
                 <span className="text-sm text-muted">Add some material in step 2 above.</span>
               )}
               {busy === "questions" && <span className="text-sm text-muted">A few seconds.</span>}
-              {busy === "story" && <Progress label="Stage 1: getting your story straight" expected={45} />}
+              {busy === "story" && <Progress label="Stage 1: getting your story straight" expected={90} />}
             </div>
           ) : null}
           </div>
@@ -1759,7 +1768,7 @@ export default function Build() {
               {/* The Stage 2 bar sits by the button that started it, where the user is looking (2 November). */}
               {busy === "land" && (
                 <div className="mt-6" role="status">
-                  <Progress label="Stage 2: adding interest and impact" expected={60} dark />
+                  <Progress label="Stage 2: adding interest and impact" expected={75} dark />
                 </div>
               )}
             </section>

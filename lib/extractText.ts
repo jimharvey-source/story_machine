@@ -66,6 +66,10 @@ async function pptxText(buf: ArrayBuffer): Promise<string> {
 export async function extractFromFile(name: string, buf: ArrayBuffer): Promise<Extracted> {
   const lower = name.toLowerCase();
   let text = "";
+  if (lower.endsWith(".key"))
+    throw new ExtractError(
+      "Keynote files can't be read directly. In Keynote, choose File > Export To > PowerPoint or PDF, then upload that.",
+    );
   if (lower.endsWith(".pdf")) text = await pdfText(buf);
   else if (lower.endsWith(".docx")) text = await docxText(buf);
   else if (lower.endsWith(".pptx")) text = await pptxText(buf);
