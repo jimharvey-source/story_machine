@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { keepAlive } from "@/lib/keepAlive";
-import { beginStory, capReached, currentProfile, isUnlimited, logGeneration, purchaseRequired, refundAi, refundStory, signInRequired, spendAi } from "@/lib/access";
+import { beginStory, capReached, currentProfile, isUnlimited, logGeneration, purchaseRequired, refundAi, refundStory, signInRequired, spendAi, storiesLeft } from "@/lib/access";
 import { describeKey, generateStructured } from "@/lib/anthropic";
 import { allowRun, tooManyRuns } from "@/lib/guest";
 import { storySystem, storyUserMessage } from "@/lib/prompts";
@@ -40,7 +40,11 @@ export async function POST(req: Request) {
     existing = data ?? null;
   }
 
-  const gate = await allowRun(profile, isUnlimited(profile), null);
+  // The daily ceiling guards the one free story. An account with stories left from a programme code or a
+  // purchase is never held to it: its allowance is already the limit (2 December 2026, after John Zimmer
+  // was stopped at six runs with five stories left).
+  const hasAllowance = (profile.story_credits ?? 0) > 0 && (storiesLeft(profile) ?? 0) > 0;
+  const gate = await allowRun(profile, isUnlimited(profile) || hasAllowance, null);
   if (!gate.ok) return tooManyRuns();
 
   let spent: "story" | "rerun" | null = null;
