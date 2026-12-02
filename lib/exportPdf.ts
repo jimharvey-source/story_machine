@@ -248,14 +248,14 @@ export function renderPdf(
       }
     };
 
-    // ---- Your audience and your argument: section 1 in Stage 1, an appendix in Stage 2 (Jim and John, 27 November) ----
+    // ---- Section 1: Your audience and your argument, in both stages (John Zimmer, 2 December; was an appendix in Stage 2) ----
     const audienceSection = () => {
       openSection(
         "audience",
         "Your audience and your argument",
         "Who you are talking to, what you want them to do, and your case in one sentence.",
         landing
-          ? "The foundations you built in Stage 1, kept here for reference. If one of them is wrong, change it in StoryMachine and find your story again: everything else is built on them."
+          ? "The foundations you built in Stage 1. Everything in this story is built on them. If one of them is wrong, change it in StoryMachine and find your story again."
           : "These are the foundations of your story. Check them first. If any of them is wrong, change it in StoryMachine and find your story again: everything else is built on them."
       );
       subhead("Your audience analysis", "Who is in the room, and what they need from you.");
@@ -271,7 +271,7 @@ export function renderPdf(
       subhead("Your argument", "Your case in one sentence. Everything in the three acts supports it.");
       text(story.argument, font.sans, 11.5, INK);
     };
-    if (!landing) audienceSection();
+    audienceSection();
 
     // ---- Section 2: Your presentation ----
     openSection(
@@ -491,7 +491,7 @@ export function renderPdf(
       };
       subhead("Speaker notes", "One cue per line, in the order you say them.", 80);
       const beats: Array<[string, string, string[], () => void]> = [
-        ["Prologue", "The first minute. Learn it by heart.", notes.prologue, () => wordsLink("prologue", "the Prologue is in section 1. Learn it by heart.")],
+        ["Prologue", "The first minute. Learn it by heart.", notes.prologue, () => wordsLink("prologue", `the Prologue is in section ${landing ? 2 : 1}. Learn it by heart.`)],
         ...actKeys.map((k, i): [string, string, string[], () => void] => [
           `Act ${i + 1}: ${acts[i]}`,
           story[k].headline,
@@ -503,7 +503,7 @@ export function renderPdf(
             gap(10);
           },
         ]),
-        ["Epilogue", "End with certainty. Learn it by heart.", notes.epilogue, () => wordsLink("epilogue", "the Epilogue is in section 1. Learn it by heart.")],
+        ["Epilogue", "End with certainty. Learn it by heart.", notes.epilogue, () => wordsLink("epilogue", `the Epilogue is in section ${landing ? 2 : 1}. Learn it by heart.`)],
       ];
       for (const [name, sub, list, extra] of beats) {
         keep(60 + list.length * 24);
@@ -518,10 +518,6 @@ export function renderPdf(
       }
     }
 
-    if (landing) {
-      freshPage = true; // the Stage 2 appendix starts on its own page (Jim, 28 November)
-      audienceSection();
-    }
 
     // ---- Last section: How this was made ----
     // Stage 2 keeps the PDF short (Jim and John, 27 November): the method is in Stage 1's PDF; the licence closes the appendix.
@@ -580,9 +576,10 @@ export function renderPdf(
         "This is the first draft of your presentation story, built by StoryMachine from your notes and your answers. It holds everything you need to finish the story, make your slides and rehearse.";
       const steps: Array<[string, string]> = landing
         ? [
-            ["Read the talk out loud.", "Section 1 is your presentation, from the first word to the last, with your timing. Suggestions in red sit under the lines they would strengthen."],
-            ["Make it yours.", "Section 2 lists the gaps only you can fill, and what to do before you rehearse."],
-            ["Make your slides, then rehearse.", "Build your slides from the StoryMachine slides page, then rehearse from section 3: your story in five lines and your speaker notes."],
+            ["Check the foundations.", "Section 1 sets out your audience and your argument. Everything in your story is built on them."],
+            ["Read the talk out loud.", "Section 2 is your presentation, from the first word to the last, with your timing. Suggestions in red sit under the lines they would strengthen."],
+            ["Make it yours.", "Section 3 lists the gaps only you can fill, and what to do before you rehearse."],
+            ["Make your slides, then rehearse.", "Build your slides from the StoryMachine slides page, then rehearse from section 4: your story in five lines and your speaker notes."],
           ]
         : [
             ["Check the foundations.", "Section 1 sets out your audience and your argument. If either is wrong, everything built on it will also be wrong."],

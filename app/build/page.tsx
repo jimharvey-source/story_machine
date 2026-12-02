@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Landing, Question, Rhetoric, Story } from "@/lib/schema";
-import { DEVICE_INTRO, RHETORIC_LEAD, RHETORIC_TITLE, cleanLine, hasRhetoric } from "@/lib/rhetoric";
+import { DEVICE_INTRO, hasRhetoric } from "@/lib/rhetoric";
 import { Editable, EditableList } from "@/components/Editable";
 import { Refine, type ChatMessage } from "@/components/Refine";
 import { AccountBar, Paywall, SignIn, type Me } from "@/components/Account";
@@ -74,13 +74,13 @@ function StepHead({ n, title, sub }: { n: number; title: string; sub: React.Reac
 }
 
 /** A section of the finished story, numbered as in the PDF (21 October). */
-function SectionHead({ n, title, intro }: { n: number; title: string; intro: string }) {
+function SectionHead({ n, title, intro }: { n: number; title: string; intro?: string }) {
   return (
     <div className="border-t-2 border-ink pt-6">
       <p className="text-sm font-semibold text-red">Section {n}</p>
       <h2 className="display mt-1 text-3xl leading-tight sm:text-4xl">{title}</h2>
       <span className="mt-3 block h-[3px] w-10 bg-red" aria-hidden="true" />
-      <p className="mt-4 max-w-2xl text-ink-2">{intro}</p>
+      {intro && <p className="mt-4 max-w-2xl text-ink-2">{intro}</p>}
     </div>
   );
 }
@@ -930,7 +930,6 @@ export default function Build() {
     <RhetoricNotes rhetoric={rhetoric} path={path} current={current} onUse={(p, t) => applyPath(p, t)} />
   );
   const legacySuggestions = rhetoric ? rhetoric.suggestions.filter((x) => !x.path) : [];
-  const inPlaceCount = rhetoric ? rhetoric.suggestions.filter((x) => x.path && cleanLine(x.better)).length : 0;
 
   // Section 1 in Stage 1; in Stage 2 the same section closes the page.
   const audienceSection = () => story && (
@@ -1486,15 +1485,22 @@ export default function Build() {
           </ol>
           {/* Two stages, each checked before the next (Jim and John, 2 November). */}
           {landing ? (
-            <div className="max-w-2xl space-y-2 text-ink-2">
-              {/* Stage 2 opens on the story (Jim and John, 27 November). The Stage 1 work sits below, closed. John is writing the final wording. */}
-              <p className="display text-2xl text-ink">Here is your story.</p>
+            <div className="max-w-2xl space-y-3 text-ink-2">
+              {/* Stage 2 opening: John Zimmer's wording of 2 December, with "lands and sticks" (Jim). */}
+              <p className="display text-2xl text-ink">Make your story more powerful.</p>
               <p>
-                You built it in Stage 1. StoryMachine has now added interest and impact: the first minute (your prologue), a
-                signpost into each act, the ending (your epilogue) and your speaker notes. Under some lines you will also find a suggestion in red for more powerful language.
-                Use it, change it, or ignore it.
+                Now that you have your story straight, it&rsquo;s time to add interest and impact to ensure that it lands and sticks with the
+                audience. StoryMachine has done the first step for you. Below you will find your presentation with the following now added:
               </p>
-              <p>Click any text in a box to change it. Your audience and your argument from Stage 1 are at the foot of the page if you want to change them.</p>
+              <ul className="space-y-1.5">
+                <li className="border-l-2 border-red pl-4">Your opening words, written out for you to say, so that you immediately capture your audience&rsquo;s attention.</li>
+                <li className="border-l-2 border-red pl-4">A signpost for each act to let the audience know what is coming.</li>
+                <li className="border-l-2 border-red pl-4">Suggested rhetorical devices (in red boxes) for more powerful language.</li>
+                <li className="border-l-2 border-red pl-4">Your final words, written out for you to say, so that you end on a strong note that sticks with the audience long after they have left.</li>
+              </ul>
+              <p className="font-semibold text-ink">Now it&rsquo;s your turn.</p>
+              <p>Read carefully what StoryMachine has added. Are you happy with it? Is there anything you would like to add or remove?</p>
+              <p>Click any text in a box to change it as often as you like. Once you are satisfied, move on to Section 2 below for additional suggestions.</p>
             </div>
           ) : (
             <div className="max-w-2xl space-y-2 text-ink-2">
@@ -1511,7 +1517,7 @@ export default function Build() {
           <nav aria-label="Your story" className="sticky top-0 z-20 -mx-2 flex flex-wrap gap-x-5 gap-y-1 border-b border-rule bg-paper-2/95 px-2 py-3 text-sm backdrop-blur">
             {[
               ...(landing
-                ? [["s-presentation", "1 Your presentation"], ["s-suggestions", "2 Suggestions"], ["s-audience", "3 Your audience and your argument"]]
+                ? [["s-presentation", "1 Your presentation"], ["s-suggestions", "2 Suggestions"]]
                 : [["s-audience", "1 Your audience and your argument"], ["s-presentation", "2 Your presentation"], ["s-suggestions", "3 Suggestions"]]),
               ...(signedIn && !locked ? [["s-next", landing ? "Next: your story is ready" : "Next: add interest and impact"]] : []),
             ].map(([id, t]) => (
@@ -1521,7 +1527,7 @@ export default function Build() {
             ))}
           </nav>
 
-          {/* 1. Your audience and your argument. In Stage 2 it moves to the foot of the page (Jim and John, 27 November). */}
+          {/* 1. Your audience and your argument: Stage 1 only (John Zimmer, 2 December). */}
           {!landing && audienceSection()}
 
           {/* 2. Your presentation */}
@@ -1530,9 +1536,7 @@ export default function Build() {
               n={landing ? 1 : 2}
               title="Your presentation"
               intro={
-                landing
-                  ? "Your talk from the first word to the last. Words with a quotation mark can be said as they are written. The red notes under some lines suggest a rhetorical device to add power: section 3 explains them."
-                  : "Your big idea and the three acts. The opening, signposts and ending follow in Stage 2."
+                landing ? undefined : "Your big idea and the three acts. The opening, signposts and ending follow in Stage 2."
               }
             />
             <div>
@@ -1719,15 +1723,8 @@ export default function Build() {
 
             {landing && (busy === "rhetoric" || hasRhetoric(rhetoric) || storyId) && (
               <div className="border-t border-rule pt-8">
-                <p className="eyebrow text-red">{RHETORIC_TITLE}</p>
-                <p className="said mt-2 text-xl leading-snug text-ink">{RHETORIC_LEAD}</p>
-                {busy === "rhetoric" && <p className="mt-3 text-sm text-muted" role="status">Looking for lines that would gain power...</p>}
-                {busy !== "rhetoric" && inPlaceCount > 0 && (
-                  <p className="mt-3 text-sm text-muted">
-                    The suggestions sit in red under the lines they belong to in section 2. Copy any line you like, or press Use this line. Every edit by hand is free.{" "}
-                    <a href="#s-presentation" className="underline decoration-rule underline-offset-4 hover:text-ink">Go to your presentation</a>
-                  </p>
-                )}
+                {/* John Zimmer, 2 December: the title and lead went; the new Stage 2 opening explains the red boxes. */}
+                {busy === "rhetoric" && <p className="text-sm text-muted" role="status">Looking for lines that would gain power...</p>}
                 {legacySuggestions.length > 0 && (
                   <ul className="mt-4 space-y-4">
                     {legacySuggestions.map((sg, i) => (
@@ -1754,7 +1751,7 @@ export default function Build() {
             )}
           </section>
 
-          {landing && audienceSection()}
+          {/* John Zimmer, 2 December: no audience section in Stage 2. To change it, go back to Stage 1. */}
 
           {signedIn && <Refine messages={chat} busy={busy === "refine"} onSend={refine} />}
 
